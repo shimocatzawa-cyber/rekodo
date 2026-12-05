@@ -111,17 +111,6 @@ export default function AboutClient({
                 }}>
                   rek<span style={{ color: ORANGE }}>ō</span>do
                 </h1>
-                <p style={{
-                  fontFamily: SERIF,
-                  fontSize: "clamp(18px, 2.5vw, 24px)",
-                  fontWeight: 400,
-                  color: "#888888",
-                  lineHeight: 1.4,
-                  margin: 0,
-                  fontStyle: "italic",
-                }}>
-                  Your records say everything about you.
-                </p>
               </div>
               <a
                 href="https://www.instagram.com/rekodomusic/"

@@ -36,7 +36,7 @@ const notoSansJp = Noto_Sans_JP({
 export const metadata: Metadata = {
   metadataBase: new URL("https://rekodo.co"),
   title: {
-    default: "rekōdo — Your records say everything about you",
+    default: "rekōdo",
     template: "%s — rekōdo",
   },
   description:
@@ -60,7 +60,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     locale: "en_US",
-    title: "rekōdo — Your records say everything about you",
+    title: "rekōdo",
     description:
       "The music identity platform for serious vinyl collectors. Catalogue your collection, discover your taste archetype, and share curated lists.",
     url: "https://rekodo.co",
@@ -76,7 +76,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "rekōdo — Your records say everything about you",
+    title: "rekōdo",
     description:
       "The music identity platform for serious vinyl collectors. Catalogue your collection, discover your taste archetype, and share curated lists.",
     images: ["/rekodo-record-spinner.png"],

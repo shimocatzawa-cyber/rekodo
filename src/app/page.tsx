@@ -5,12 +5,12 @@ import HeroSection from "@/components/landing/HeroSection";
 import LandingFooter from "@/components/landing/LandingFooter";
 
 export const metadata: Metadata = {
-  title: "rekōdo — Your records say everything about you",
+  title: "rekōdo",
   description:
     "rekōdo is the music identity platform built for serious vinyl collectors. Import from Discogs or Bandcamp, discover your collector archetype, deep-dive artist discographies, and share curated lists.",
   alternates: { canonical: "https://rekodo.co" },
   openGraph: {
-    title: "rekōdo — Your records say everything about you",
+    title: "rekōdo",
     description:
       "The music identity platform built for serious vinyl collectors. Import your collection, discover your archetype, and let your records speak.",
     url: "https://rekodo.co",

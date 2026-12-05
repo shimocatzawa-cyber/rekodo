@@ -56,17 +56,11 @@ export default function SignupPage() {
       <div className="flex-1 flex items-center justify-center">
         <div className="w-full max-w-[360px]">
           <h1
-            className="text-4xl text-black mb-2 leading-tight"
+            className="text-4xl text-black mb-10 leading-tight"
             style={{ fontFamily: SERIF }}
           >
             Create account
           </h1>
-          <p
-            className="mb-10"
-            style={{ fontFamily: MONO, fontSize: "11px", color: "#aaaaaa", letterSpacing: "0.06em" }}
-          >
-            Your records say everything about you.
-          </p>
 
           {state?.message ? (
             /* Success — email confirmation sent */
