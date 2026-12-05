@@ -227,7 +227,7 @@ export default function WantlistClient({ isOwner, isSupporter, userId, embedded 
           Wantlist upload is available to rek<span style={{ color: ORANGE }}>ō</span>do supporters.
         </p>
         <Link
-          href="/about#support"
+          href="/about?tab=support"
           style={{ fontFamily: MONO, fontSize: "0.6rem", letterSpacing: "0.1em", textTransform: "uppercase", color: "#FDF6F0", background: "#0a0a0a", padding: "10px 20px", textDecoration: "none", display: "inline-block" }}
         >
           Support rek<span style={{ color: ORANGE }}>ō</span>do →

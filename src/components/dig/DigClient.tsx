@@ -1456,7 +1456,7 @@ export default function DigClient({ userId, username, displayLabel, avatarUrl, c
                     Support rek<span style={{ color: ORANGE }}>ō</span>do for unlimited access.
                   </p>
                   <Link
-                    href="/about#support"
+                    href="/about?tab=support"
                     style={{ fontFamily: MONO, fontSize: "0.6rem", letterSpacing: "0.12em", textTransform: "uppercase", color: "#FDF6F0", background: "#0a0a0a", padding: "12px 24px", textDecoration: "none", display: "inline-block" }}
                   >
                     Support rek<span style={{ color: ORANGE }}>ō</span>do →

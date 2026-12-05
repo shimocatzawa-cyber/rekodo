@@ -62,7 +62,7 @@ export default function SupporterGate({ username, displayLabel, avatarUrl, featu
 
         <div style={{ borderTop: `1px solid ${RULE}`, paddingTop: 40 }}>
           <Link
-            href="/about#support"
+            href="/about?tab=support"
             style={{
               display: "inline-block",
               fontFamily: MONO,
