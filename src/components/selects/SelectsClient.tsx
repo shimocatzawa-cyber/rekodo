@@ -345,7 +345,7 @@ export default function SelectsClient({ username, displayLabel, avatarUrl, isAdm
     { key: "live",      label: t("live") },
     { key: "support",   label: "Support" },
   ];
-  const [activeTab, setActiveTab] = useUrlTab<SelectsTab>("tab", TAB_KEYS, "artist");
+  const [activeTab, setActiveTab] = useUrlTab<SelectsTab>("tab", TAB_KEYS, "turntable");
 
   const [artistState, setArtistSelected] = useSpotlight("artist", activeTab === "artist");
   const [labelState,  setLabelSelected]  = useSpotlight("label",  activeTab === "label");
