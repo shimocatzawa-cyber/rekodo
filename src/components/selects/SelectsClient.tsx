@@ -412,7 +412,7 @@ export default function SelectsClient({ username, displayLabel, avatarUrl, isAdm
 
       {activeTab === "support" ? (
         <main style={{ maxWidth: 960, margin: "0 auto", padding: "0 32px 80px" }}>
-          <div style={{ borderTop: `1px solid ${RULE}` }}>
+          <div>
             <SupporterContent
               isOwner={isOwner}
               isSubscriber={isSubscriber}
