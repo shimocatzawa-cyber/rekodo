@@ -4,46 +4,26 @@ import { useState } from "react";
 import Link from "next/link";
 import AppNav from "@/components/AppNav";
 import { useUrlTab } from "@/lib/useUrlTab";
-import SupporterContent from "@/components/profile/SupporterContent";
-
 const SERIF  = "var(--font-editorial)";
 const MONO   = "var(--font-mono)";
 const ORANGE = "#CC5500";
 const INK    = "#0a0a0a";
 
-const BODY_PARAGRAPHS = [
-  "Rekōdo started after twenty-odd years of collecting records, and a lot of time spent digging through crates in Disk Unions across Tokyo.",
-  "I wanted to make something that treated a record collection as more than a list of things you own. Because after a while, a collection starts to tell a story. The records you bought, the ones you chased for years, the strange purchases that somehow became favourites. The things you missed along the way.",
-  "Rekōdo looks at your collection with that in mind. It finds connections, forgotten records, artists worth digging deeper into, and the records that feel like they might belong in your collection — even if you haven't found them yet.",
-  "There are rabbit holes to go down, collector archetypes to discover, and plenty of things you probably didn't know you were looking for.",
-  "Rekōdo is for people who want to know more about the records they already love.",
-  "And if Rekōdo has given you something along the way, a recommendation that changed your week, a list that sent you digging, or a Dig that found the record you didn't know you needed, consider supporting us, or buying us one back.",
-];
-
-type SupportTab = "support" | "faqs" | "contact";
+type SupportTab = "faqs" | "contact";
 
 const TABS: { key: SupportTab; label: string }[] = [
-  { key: "support", label: "Support rekōdo" },
-  { key: "faqs",    label: "FAQs"           },
-  { key: "contact", label: "Contact"         },
+  { key: "faqs",    label: "FAQs"    },
+  { key: "contact", label: "Contact" },
 ];
 
 interface Props {
   username:     string | null;
   displayLabel: string | null;
   avatarUrl:    string | null;
-  isOwner:      boolean;
-  isSubscriber: boolean;
-  isDonor:      boolean;
-  userId?:      string;
-  success?:     "subscription" | "donation" | null;
 }
 
-export default function AboutClient({
-  username, displayLabel, avatarUrl,
-  isOwner, isSubscriber, isDonor, userId, success,
-}: Props) {
-  const [activeTab, setActiveTab] = useUrlTab<SupportTab>("tab", TABS.map(t => t.key), "support");
+export default function AboutClient({ username, displayLabel, avatarUrl }: Props) {
+  const [activeTab, setActiveTab] = useUrlTab<SupportTab>("tab", TABS.map(t => t.key), "faqs");
 
   return (
     <div style={{ minHeight: "100vh", background: "#ffffff" }}>
@@ -89,74 +69,6 @@ export default function AboutClient({
       </div>
 
       {/* Tab content */}
-      {activeTab === "support" && (
-        <>
-          <main style={{ maxWidth: 960, margin: "0 auto", padding: "48px 32px 80px" }}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/support-dig-deeper.jpg"
-              alt="Dig deeper — crates of records"
-              style={{ width: "100%", height: "auto", display: "block", marginBottom: "12px" }}
-            />
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "56px" }}>
-              <div>
-                <h1 style={{
-                  fontFamily: SERIF,
-                  fontSize: "clamp(52px, 8vw, 88px)",
-                  fontWeight: 400,
-                  color: "#0d0d0d",
-                  lineHeight: 1,
-                  margin: "0 0 24px 0",
-                  letterSpacing: "-0.01em",
-                }}>
-                  rek<span style={{ color: ORANGE }}>ō</span>do
-                </h1>
-              </div>
-              <a
-                href="https://www.instagram.com/rekodomusic/"
-                target="_blank"
-                rel="noopener noreferrer"
-                style={{
-                  display: "inline-flex", alignItems: "center", gap: 8, flexShrink: 0, marginLeft: 24,
-                  fontFamily: MONO, fontSize: "10px", letterSpacing: "0.08em", textTransform: "uppercase",
-                  color: INK, textDecoration: "none", borderBottom: `1px solid ${INK}`, paddingBottom: 2,
-                }}
-              >
-                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="14" height="14" aria-hidden="true">
-                  <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/>
-                </svg>
-                Follow rekōdo on Instagram
-              </a>
-            </div>
-
-            <div style={{ display: "flex", flexDirection: "column", gap: 28 }}>
-              {BODY_PARAGRAPHS.map((p, i) => (
-                <p key={i} style={{
-                  fontFamily: SERIF,
-                  fontSize: "clamp(16px, 2vw, 19px)",
-                  color: "#303030",
-                  lineHeight: 1.75,
-                  margin: 0,
-                }}>
-                  {p}
-                </p>
-              ))}
-            </div>
-
-          </main>
-
-          <div style={{ borderTop: "1px solid #e0e0da", maxWidth: 960, margin: "0 auto 80px", padding: "0 32px" }}>
-            <SupporterContent
-              isOwner={isOwner}
-              isSubscriber={isSubscriber}
-              isDonor={isDonor}
-              userId={userId}
-              success={success}
-            />
-          </div>
-        </>
-      )}
-
       {activeTab === "faqs" && (
         <FaqTab />
       )}

@@ -23,8 +23,8 @@ export async function POST(request: NextRequest) {
     const session = await stripe.checkout.sessions.create({
       mode: "subscription",
       line_items: [{ price: "price_1TiXPMEi5occhYh8Ofad2FYo", quantity: 1 }],
-      success_url: `${origin}/about?success=subscription`,
-      cancel_url: `${origin}/about`,
+      success_url: `${origin}/selects?tab=support&success=subscription`,
+      cancel_url: `${origin}/selects?tab=support`,
       metadata: { userId: user.id, type: "subscription" },
     });
     return NextResponse.json({ url: session.url });
@@ -57,8 +57,8 @@ export async function POST(request: NextRequest) {
           quantity: 1,
         },
       ],
-      success_url: `${origin}/about?success=donation`,
-      cancel_url: `${origin}/about`,
+      success_url: `${origin}/selects?tab=support&success=donation`,
+      cancel_url: `${origin}/selects?tab=support`,
       metadata: { userId: user.id, type: "donation" },
     });
     return NextResponse.json({ url: session.url });

@@ -362,7 +362,7 @@ export default function PlaylistTab({ username }: { username: string }) {
                 Support rek<span style={{ color: "#CC5500" }}>ō</span>do for unlimited access.
               </p>
               <Link
-                href="/about?tab=support"
+                href="/selects?tab=support"
                 style={{ fontFamily: MONO, fontSize: "0.6rem", letterSpacing: "0.12em", textTransform: "uppercase", color: "#FDF6F0", background: "#0a0a0a", padding: "12px 24px", textDecoration: "none", display: "inline-block" }}
               >
                 Support rek<span style={{ color: "#CC5500" }}>ō</span>do →

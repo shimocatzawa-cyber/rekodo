@@ -177,7 +177,7 @@ function EmptyState({ tab, isSupporter }: { tab: ContentTab; isSupporter: boolea
       }}>
         {isSupporter
           ? `Hit Generate Recommendations and rekōdo will read your collection and surface matched ${noun[tab]}.`
-          : <>Upgrade to supporter to unlock personalised {noun[tab]} matched to your collection. <a href="/settings" style={{ color: ORANGE }}>Upgrade →</a></>
+          : <>Upgrade to supporter to unlock personalised {noun[tab]} matched to your collection. <a href="/selects?tab=support" style={{ color: ORANGE }}>Upgrade →</a></>
         }
       </p>
     </div>

@@ -12,17 +12,25 @@ export const metadata: Metadata = {
 
 export const dynamic = "force-dynamic";
 
-export default async function SelectsPage() {
+export default async function SelectsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ success?: string }>;
+}) {
   const supabase = await createClient();
   const user = await getUserWithTimeout(supabase);
   if (!user) redirect("/login");
 
+  const { success: successParam } = await searchParams;
+  const paymentSuccess =
+    successParam === "subscription" || successParam === "donation" ? successParam : null;
+
   const emailPrefix = (user.email ?? "").split("@")[0] || "user";
-  const { data: profile } = await supabase
+  const { data: profile } = await (supabase as any)
     .from("profiles")
-    .select("username, display_name, avatar_url, role")
+    .select("username, display_name, avatar_url, role, is_supporter, is_donor")
     .eq("id", user.id)
-    .maybeSingle();
+    .maybeSingle() as { data: { username: string | null; display_name: string | null; avatar_url: string | null; role: string | null; is_supporter: boolean | null; is_donor: boolean | null } | null };
 
   const autoGen = `${emailPrefix}_${user.id.slice(0, 6)}`;
   const rawUsername = profile?.username ?? null;
@@ -30,9 +38,10 @@ export default async function SelectsPage() {
     ? rawUsername
     : (profile?.display_name?.trim() || emailPrefix);
   const displayLabel = profile?.display_name?.trim() || username;
-  const avatarUrl = profile?.avatar_url ?? null;
-
-  const isAdmin = profile?.role === "admin";
+  const avatarUrl    = profile?.avatar_url ?? null;
+  const isAdmin      = profile?.role === "admin";
+  const isSubscriber = !!profile?.is_supporter;
+  const isDonor      = !!profile?.is_donor;
 
   return (
     <SelectsClient
@@ -40,6 +49,11 @@ export default async function SelectsPage() {
       displayLabel={displayLabel}
       avatarUrl={avatarUrl}
       isAdmin={isAdmin}
+      isOwner={true}
+      isSubscriber={isSubscriber}
+      isDonor={isDonor}
+      userId={user.id}
+      success={paymentSuccess}
     />
   );
 }

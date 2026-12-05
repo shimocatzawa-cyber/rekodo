@@ -9,6 +9,7 @@ import SpotlightView from "./SpotlightView";
 import SpotlightArchivePicker from "./SpotlightArchivePicker";
 import TurntableView from "./TurntableView";
 import type { Spotlight, SpotlightSummary } from "@/lib/spotlights/types";
+import SupporterContent from "@/components/profile/SupporterContent";
 
 const SERIF  = "var(--font-editorial)";
 const MONO   = "var(--font-mono)";
@@ -18,9 +19,9 @@ const RULE   = "#e0e0da";
 
 // ─── Selects tabs ─────────────────────────────────────────────────────────────
 
-type SelectsTab = "artist" | "label" | "live" | "turntable";
+type SelectsTab = "artist" | "label" | "live" | "turntable" | "support";
 
-const TAB_KEYS: SelectsTab[] = ["artist", "label", "live", "turntable"];
+const TAB_KEYS: SelectsTab[] = ["artist", "label", "live", "turntable", "support"];
 
 // ─── Live / Gigs section ─────────────────────────────────────────────────────
 
@@ -283,6 +284,11 @@ interface Props {
   displayLabel: string;
   avatarUrl:    string | null;
   isAdmin:      boolean;
+  isOwner:      boolean;
+  isSubscriber: boolean;
+  isDonor:      boolean;
+  userId?:      string;
+  success?:     "subscription" | "donation" | null;
 }
 
 // ─── Main component ───────────────────────────────────────────────────────────
@@ -330,13 +336,14 @@ function useSpotlight(type: "artist" | "label", active: boolean) {
   return [state, (s: Spotlight) => setState(prev => ({ ...prev, selected: s }))] as const;
 }
 
-export default function SelectsClient({ username, displayLabel, avatarUrl, isAdmin }: Props) {
+export default function SelectsClient({ username, displayLabel, avatarUrl, isAdmin, isOwner, isSubscriber, isDonor, userId, success }: Props) {
   const t = useTranslations("selects");
   const TABS: { key: SelectsTab; label: string }[] = [
     { key: "turntable", label: "Turntable" },
     { key: "artist",    label: t("artistSpotlight") },
     { key: "label",     label: t("labelSpotlight") },
     { key: "live",      label: t("live") },
+    { key: "support",   label: "Support" },
   ];
   const [activeTab, setActiveTab] = useUrlTab<SelectsTab>("tab", TAB_KEYS, "artist");
 
@@ -403,17 +410,31 @@ export default function SelectsClient({ username, displayLabel, avatarUrl, isAdm
         ))}
       </div>
 
-      <main className="rk-selects-main" style={{ padding: "36px 40px 80px", maxWidth: 1200, margin: "0 auto" }}>
-        {activeTab === "live" ? (
-          <LiveSection />
-        ) : activeTab === "turntable" ? (
-          <TurntableView isAdmin={isAdmin} />
-        ) : activeTab === "artist" ? (
-          <SpotlightSection state={artistState} onSelect={setArtistSelected} />
-        ) : (
-          <SpotlightSection state={labelState} onSelect={setLabelSelected} />
-        )}
-      </main>
+      {activeTab === "support" ? (
+        <main style={{ maxWidth: 960, margin: "0 auto", padding: "0 32px 80px" }}>
+          <div style={{ borderTop: `1px solid ${RULE}` }}>
+            <SupporterContent
+              isOwner={isOwner}
+              isSubscriber={isSubscriber}
+              isDonor={isDonor}
+              userId={userId}
+              success={success}
+            />
+          </div>
+        </main>
+      ) : (
+        <main className="rk-selects-main" style={{ padding: "36px 40px 80px", maxWidth: 1200, margin: "0 auto" }}>
+          {activeTab === "live" ? (
+            <LiveSection />
+          ) : activeTab === "turntable" ? (
+            <TurntableView isAdmin={isAdmin} />
+          ) : activeTab === "artist" ? (
+            <SpotlightSection state={artistState} onSelect={setArtistSelected} />
+          ) : (
+            <SpotlightSection state={labelState} onSelect={setLabelSelected} />
+          )}
+        </main>
+      )}
     </div>
   );
 }
