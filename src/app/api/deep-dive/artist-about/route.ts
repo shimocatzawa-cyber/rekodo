@@ -296,8 +296,41 @@ async function fetchLastFmMeta(artist: string): Promise<LastFmMeta | null> {
   }
 }
 
+// ── Fallback bio (training knowledge) ────────────────────────────────────────
+// Called when the Discogs/Tavily/Claude pipeline finds too little to work with.
+// Asks Claude to write a single paragraph from its own training knowledge rather
+// than returning nothing. Result is cached the same way as a full bio.
+
+async function generateFallbackBio(artist: string): Promise<string | null> {
+  const prompt = `Write a single concise paragraph about the musician or band "${artist}" for a vinyl collector app.
+
+Rules:
+- One paragraph only, 3–5 sentences.
+- Focus on what the music sounds like: instrumentation, tempo, genre, production style.
+- Name specific albums or records if you are confident they exist.
+- No em dashes. Do not use: tapestry, lush, haunting, ethereal, evocative, genre-defying, masterpiece, pushes boundaries, resonates, wistful, artistry.
+- Write like a knowledgeable music critic, not a press release.
+- If you have no reliable knowledge of this artist at all, return exactly: NO_BIO
+- Return only the paragraph or NO_BIO. No preamble, no sign-off.`;
+
+  try {
+    const msg = await anthropic.messages.create({
+      model:      "claude-haiku-4-5-20251001",
+      max_tokens: 250,
+      messages:   [{ role: "user", content: prompt }],
+    });
+    const text = msg.content.find(b => b.type === "text")?.text?.trim() ?? null;
+    if (!text || text.length < 50) return null;
+    if (text.startsWith("NO_BIO") || /^I (cannot|don't|do not)/i.test(text)) return null;
+    return text;
+  } catch {
+    return null;
+  }
+}
+
 // Curated bios that override everything else for specific artists.
 const ARTIST_BIO_OVERRIDES: Record<string, string> = {
+  "Gun Outfit": `Gun Outfit formed in Los Angeles around 2009, built around the songwriting partnership of Dylan Sharp and Carrie Keith. The band relocated to the Pacific Northwest during their early years, and their recordings carry something of that movement between climates and scenes. Early cassette releases on Water Wing Records gave way to a run of albums on Paradise of Bachelors, beginning with Hard Coming Down in 2013. Their music draws on country, folk, and lo-fi rock without fully committing to any one of them: guitar lines interlock without resolving into leads, vocals trade between Sharp and Keith without calling attention to the handoff, and the production keeps everything close and dry. Dream All Over (2017) and Out of Range (2019) continued in that register, the tempos unhurried and the arrangements stripped back to what each song needed and no more.`,
   "Julie Byrne": `Julie Byrne grew up in Buffalo listening to her father play fingerstyle guitar and began playing his instrument herself at seventeen. His influence remains central to a style shaped by intricate picking, open tunings and an instinctive use of silence. Across three albums released between 2014 and 2023, Byrne has built a small but remarkably coherent catalogue: intimate without sounding narrowly diaristic, technically assured without calling attention to its difficulty, and patient enough to let a held note or the space around a phrase carry as much weight as the lyric.
 
 Not Even Happiness brought Byrne to a wider audience in 2017. Although voice and fingerpicked guitar remain at its centre, the album is less bare than its reputation suggests, with strings, flute, synthesizer and environmental textures quietly expanding its arrangements. Songs such as "Follow My Voice" and "Natural Blue" move through gradual changes in atmosphere rather than conventional dramatic peaks, turning landscape, solitude and memory into something almost physical.
@@ -367,6 +400,14 @@ export async function GET(request: NextRequest) {
     if (generated) {
       finalBio = generated;
       after(() => writeBioCache(artist, generated));
+    } else {
+      // Sources were too thin for a fully-cited bio — fall back to Claude's
+      // training knowledge for a best-effort single paragraph.
+      const fallback = await generateFallbackBio(artist);
+      if (fallback) {
+        finalBio = fallback;
+        after(() => writeBioCache(artist, fallback));
+      }
     }
   }
 
