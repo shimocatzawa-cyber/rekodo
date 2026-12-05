@@ -280,6 +280,9 @@ h1, h2, h3, h4, h5, h6 {
     aspect-ratio: 16 / 9 !important;
     max-height: 200px;
   }
+  .rk-spotlight-img-el {
+    object-position: var(--spotlight-img-pos-mobile, center) !important;
+  }
   /* Pressing / collector 2-col grid → single column */
   .rk-pressing-grid {
     grid-template-columns: 1fr !important;
@@ -412,6 +415,11 @@ h1, h2, h3, h4, h5, h6 {
 /* Community sub-tab select — hidden on desktop, shown on mobile via @media above */
 .rk-community-select {
   display: none;
+}
+
+/* Spotlight image: object-position driven by CSS vars set inline on the wrapper */
+.rk-spotlight-img-el {
+  object-position: var(--spotlight-img-pos, center);
 }
 
 /* ── Safe-area insets (notch / home-bar aware, viewport-fit=cover) ──────────

@@ -31,6 +31,7 @@ export interface SpotlightMeta {
   location?: string;
   image_url?: string;
   image_position?: string;
+  image_position_mobile?: string;
 }
 
 export interface Spotlight {

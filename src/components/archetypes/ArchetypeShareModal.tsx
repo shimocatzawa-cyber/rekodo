@@ -243,10 +243,25 @@ export default function ArchetypeShareModal({ onClose, archetypeId, score, shado
       const canvas = await buildCanvas();
       if (!canvas) return;
       const slug = (def?.name ?? archetypeId).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-      const link = document.createElement("a");
-      link.download = `rekodo-archetype-${slug}.png`;
-      link.href = canvas.toDataURL("image/png");
-      link.click();
+      const filename = `rekodo-archetype-${slug}.png`;
+      const blob = await new Promise<Blob>((resolve, reject) =>
+        canvas.toBlob(b => b ? resolve(b) : reject(new Error("toBlob failed")), "image/png"),
+      );
+      const file = new File([blob], filename, { type: "image/png" });
+      if (navigator.canShare?.({ files: [file] })) {
+        try {
+          await navigator.share({ files: [file] });
+        } catch (err: unknown) {
+          if (err instanceof Error && err.name === "AbortError") return;
+          throw err;
+        }
+      } else {
+        const link = document.createElement("a");
+        link.download = filename;
+        link.href = URL.createObjectURL(blob);
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
+      }
       trackShareCard("Archetype", "download");
     } finally {
       setExporting(false);

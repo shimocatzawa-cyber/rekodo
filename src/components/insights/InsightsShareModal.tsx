@@ -292,10 +292,25 @@ export default function InsightsShareModal({ onClose, avatarUrl, ...cardProps }:
     try {
       const canvas = await buildCanvas();
       if (!canvas) return;
-      const link = document.createElement("a");
-      link.download = "rekodo-collection-profile.png";
-      link.href = canvas.toDataURL("image/png");
-      link.click();
+      const filename = "rekodo-collection-profile.png";
+      const blob = await new Promise<Blob>((resolve, reject) =>
+        canvas.toBlob(b => b ? resolve(b) : reject(new Error("toBlob failed")), "image/png"),
+      );
+      const file = new File([blob], filename, { type: "image/png" });
+      if (navigator.canShare?.({ files: [file] })) {
+        try {
+          await navigator.share({ files: [file] });
+        } catch (err: unknown) {
+          if (err instanceof Error && err.name === "AbortError") return;
+          throw err;
+        }
+      } else {
+        const link = document.createElement("a");
+        link.download = filename;
+        link.href = URL.createObjectURL(blob);
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
+      }
       trackShareCard("Collection Profile", "download");
     } finally {
       setExporting(false);

@@ -310,10 +310,28 @@ export default function ShareModal({ onClose, title, slots, username }: Props) {
       const canvas = await buildCanvas();
       if (!canvas) return;
       const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40);
-      const link = document.createElement("a");
-      link.download = `rekodo-${slug}-${format === "portrait" ? "portrait" : "landscape"}.png`;
-      link.href = canvas.toDataURL("image/png");
-      link.click();
+      const filename = `rekodo-${slug}-${format === "portrait" ? "portrait" : "landscape"}.png`;
+
+      // iOS Safari ignores <a download> on data URLs — use Web Share API instead
+      const blob = await new Promise<Blob>((resolve, reject) =>
+        canvas.toBlob(b => b ? resolve(b) : reject(new Error("toBlob failed")), "image/png"),
+      );
+      const file = new File([blob], filename, { type: "image/png" });
+
+      if (navigator.canShare?.({ files: [file] })) {
+        try {
+          await navigator.share({ files: [file] });
+        } catch (err: unknown) {
+          if (err instanceof Error && err.name === "AbortError") return; // user cancelled
+          throw err;
+        }
+      } else {
+        const link = document.createElement("a");
+        link.download = filename;
+        link.href = URL.createObjectURL(blob);
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
+      }
       trackShareCard("List", "download");
     } finally {
       setExporting(false);

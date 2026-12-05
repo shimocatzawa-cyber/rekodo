@@ -271,10 +271,24 @@ export default function PlaylistShareModal({ onClose, title, tracks, username }:
       const dataUrl = await captureDataUrl();
       if (!dataUrl) return;
       const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40);
-      const link = document.createElement("a");
-      link.download = `rekodo-${slug}-${format === "portrait" ? "portrait" : "landscape"}.png`;
-      link.href = dataUrl;
-      link.click();
+      const filename = `rekodo-${slug}-${format === "portrait" ? "portrait" : "landscape"}.png`;
+      const res = await fetch(dataUrl);
+      const blob = await res.blob();
+      const file = new File([blob], filename, { type: "image/png" });
+      if (navigator.canShare?.({ files: [file] })) {
+        try {
+          await navigator.share({ files: [file] });
+        } catch (err: unknown) {
+          if (err instanceof Error && err.name === "AbortError") return;
+          throw err;
+        }
+      } else {
+        const link = document.createElement("a");
+        link.download = filename;
+        link.href = URL.createObjectURL(blob);
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
+      }
       trackShareCard("Playlist", "download");
     } finally {
       setExporting(false);

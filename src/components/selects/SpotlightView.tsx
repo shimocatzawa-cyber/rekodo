@@ -59,17 +59,26 @@ function SpotlightPanel({ spotlight }: { spotlight: Spotlight }) {
 
   return (
     <div className="rk-spotlight-panel" style={{ width: 260, flexShrink: 0, position: "sticky", top: 24, alignSelf: "flex-start" }}>
-      <div className="rk-spotlight-img" style={{ width: "100%", aspectRatio: "1 / 1", background: spotlight.type === "label" ? "#ffffff" : "#f7f7f5", overflow: "hidden" }}>
+      <div
+        className="rk-spotlight-img"
+        style={{
+          width: "100%", aspectRatio: "1 / 1",
+          background: spotlight.type === "label" ? "#ffffff" : "#f7f7f5",
+          overflow: "hidden",
+          "--spotlight-img-pos":        spotlight.meta?.image_position        ?? "center",
+          "--spotlight-img-pos-mobile": spotlight.meta?.image_position_mobile ?? spotlight.meta?.image_position ?? "center",
+        } as React.CSSProperties}
+      >
         {imgUrl && !failed ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
             src={imgUrl}
             alt={spotlight.name}
             onError={() => setFailed(true)}
+            className="rk-spotlight-img-el"
             style={{
               width: "100%", height: "100%", display: "block",
               objectFit: spotlight.type === "label" ? "contain" : "cover",
-              objectPosition: spotlight.meta?.image_position ?? "center",
             }}
           />
         ) : (
