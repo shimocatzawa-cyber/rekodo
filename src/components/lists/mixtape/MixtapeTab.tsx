@@ -206,11 +206,24 @@ function ShareModal({ title, sideA, sideB, username, cassetteType, frontStamps, 
     if (!cardRef.current) return;
     setDownloading(true);
     try {
-      const dataUrl = await toPng(cardRef.current, { pixelRatio: 2, cacheBust: true });
-      const a = document.createElement("a");
-      a.href = dataUrl;
-      a.download = `${(title || "mixtape").replace(/\s+/g, "-").toLowerCase()}.png`;
-      a.click();
+      const dataUrl  = await toPng(cardRef.current, { pixelRatio: 2, cacheBust: true });
+      const filename = `${(title || "mixtape").replace(/\s+/g, "-").toLowerCase()}.png`;
+      const blob     = await (await fetch(dataUrl)).blob();
+      const file     = new File([blob], filename, { type: "image/png" });
+      if (navigator.canShare?.({ files: [file] })) {
+        try {
+          await navigator.share({ files: [file] });
+        } catch (err: unknown) {
+          if (err instanceof Error && err.name === "AbortError") return;
+          throw err;
+        }
+      } else {
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = filename;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
+      }
     } catch (e) { console.error("Export failed", e); }
     finally { setDownloading(false); }
   }, [title]);
@@ -267,7 +280,8 @@ function SavedList({ mixtapes, selectedId, onSelect, onNew, onDelete, isMobile }
   onDelete: (id: string) => void;
   isMobile: boolean;
 }) {
-  const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const [hoveredId,       setHoveredId]       = useState<string | null>(null);
+  const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
   return (
     <div style={{
       width: isMobile ? "100%" : 120,
@@ -288,13 +302,24 @@ function SavedList({ mixtapes, selectedId, onSelect, onNew, onDelete, isMobile }
         {mixtapes.map(m => {
           const active  = m.id === selectedId;
           const hovered = m.id === hoveredId;
+          const pending = m.id === pendingDeleteId;
           return (
-            <div key={m.id} style={{ display: "flex", alignItems: "baseline", gap: 4 }} onMouseEnter={() => setHoveredId(m.id)} onMouseLeave={() => setHoveredId(null)}>
-              <button onClick={() => onSelect(m.id)} title={m.title || "Untitled"} style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.06em", background: "none", border: "none", padding: "2px 0", textAlign: "left", cursor: active ? "default" : "pointer", color: active ? ORANGE : "#888888", borderBottom: active ? `1px solid ${ORANGE}` : "1px solid transparent", maxWidth: isMobile ? 140 : 96, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", flexShrink: 0 }}>
-                {m.title || "Untitled"}
-              </button>
-              {hovered && (
-                <button onClick={() => onDelete(m.id)} title="Delete" style={{ fontFamily: MONO, fontSize: 10, background: "none", border: "none", padding: 0, cursor: "pointer", color: MUTED, lineHeight: 1, flexShrink: 0 }}>×</button>
+            <div key={m.id} style={{ display: "flex", alignItems: "baseline", gap: 4 }} onMouseEnter={() => setHoveredId(m.id)} onMouseLeave={() => { setHoveredId(null); }}>
+              {pending ? (
+                <span style={{ display: "flex", alignItems: "center", gap: 5 }}>
+                  <span style={{ fontFamily: MONO, fontSize: 9, color: "#cc2200" }}>Delete?</span>
+                  <button onClick={() => { onDelete(m.id); setPendingDeleteId(null); }} style={{ fontFamily: MONO, fontSize: 9, color: "#cc2200", background: "none", border: "none", cursor: "pointer", padding: 0, textDecoration: "underline" }}>Yes</button>
+                  <button onClick={() => setPendingDeleteId(null)} style={{ fontFamily: MONO, fontSize: 9, color: MUTED, background: "none", border: "none", cursor: "pointer", padding: 0 }}>No</button>
+                </span>
+              ) : (
+                <>
+                  <button onClick={() => onSelect(m.id)} title={m.title || "Untitled"} style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.06em", background: "none", border: "none", padding: "2px 0", textAlign: "left", cursor: active ? "default" : "pointer", color: active ? ORANGE : "#888888", borderBottom: active ? `1px solid ${ORANGE}` : "1px solid transparent", maxWidth: isMobile ? 140 : 96, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", flexShrink: 0 }}>
+                    {m.title || "Untitled"}
+                  </button>
+                  {hovered && (
+                    <button onClick={() => setPendingDeleteId(m.id)} title="Delete" style={{ fontFamily: MONO, fontSize: 10, background: "none", border: "none", padding: 0, cursor: "pointer", color: MUTED, lineHeight: 1, flexShrink: 0 }}>×</button>
+                  )}
+                </>
               )}
             </div>
           );
@@ -363,6 +388,8 @@ export default function MixtapeTab({ username }: { username: string }) {
   const [savedMixtapes,    setSavedMixtapes]    = useState<MixtapeSummary[]>([]);
   const [currentMixtapeId, setCurrentMixtapeId] = useState<string | null>(null);
   const [saving,           setSaving]           = useState(false);
+  const [saveError,        setSaveError]        = useState(false);
+  const [loadError,        setLoadError]        = useState(false);
 
   const [query,           setQuery]           = useState("");
   const [albumResults,    setAlbumResults]    = useState<AlbumResult[]>([]);
@@ -413,7 +440,11 @@ export default function MixtapeTab({ username }: { username: string }) {
           stamps: { front: frontStamps, back: backStamps },
         }),
       });
-      if (!res.ok) return;
+      if (!res.ok) {
+        setSaveError(true);
+        setTimeout(() => setSaveError(false), 4000);
+        return;
+      }
       const { id } = await res.json() as { id: string };
       setCurrentMixtapeId(id);
       const listRes = await fetch("/api/mixtape/list");
@@ -425,7 +456,11 @@ export default function MixtapeTab({ username }: { username: string }) {
   async function handleSelectMixtape(id: string) {
     if (id === currentMixtapeId) return;
     const res = await fetch(`/api/mixtape/load?id=${encodeURIComponent(id)}`);
-    if (!res.ok) return;
+    if (!res.ok) {
+      setLoadError(true);
+      setTimeout(() => setLoadError(false), 4000);
+      return;
+    }
     const m = await res.json() as MixtapeFull;
     setCurrentMixtapeId(m.id);
     setTitle(m.title);
@@ -529,14 +564,10 @@ export default function MixtapeTab({ username }: { username: string }) {
   return (
     <div style={{ maxWidth: 1200, margin: "0 auto", padding: isMobile ? "16px 16px 80px" : "36px 40px 80px" }}>
 
-      <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 24 }}>
-        <span style={{ fontFamily: MONO, fontSize: 9, letterSpacing: "0.15em", textTransform: "uppercase", color: "#fff", background: "#0d0d0d", padding: "2px 7px", borderRadius: 3 }}>Admin Preview</span>
-        <span style={{ fontFamily: MONO, fontSize: 10, color: MUTED }}>Mixtape — not yet live to members</span>
-      </div>
-
       {/* Outer two-column: saved list left, editor right (stacks on mobile) */}
       <div style={{ display: "flex", flexDirection: isMobile ? "column" : "row", gap: isMobile ? 0 : 48, alignItems: "flex-start" }}>
         <SavedList mixtapes={savedMixtapes} selectedId={currentMixtapeId} onSelect={handleSelectMixtape} onNew={handleNew} onDelete={handleDelete} isMobile={isMobile} />
+        {loadError && <p style={{ fontFamily: MONO, fontSize: 9, color: "#cc2200", margin: isMobile ? "0 0 12px" : "8px 0 0" }}>Failed to load — try again</p>}
 
         {/* Editor column */}
         <div style={{ flex: 1, minWidth: 0 }}>
@@ -706,6 +737,7 @@ export default function MixtapeTab({ username }: { username: string }) {
             <button onClick={handleSave} disabled={saving || (sideA.length === 0 && sideB.length === 0)} style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.1em", textTransform: "uppercase", padding: "10px 20px", background: INK, color: "#fff", border: "none", borderRadius: 4, cursor: saving ? "wait" : "pointer", opacity: saving || (sideA.length === 0 && sideB.length === 0) ? 0.4 : 1 }}>
               {saving ? "Saving…" : currentMixtapeId ? "Save" : "Save Mixtape"}
             </button>
+            {saveError && <span style={{ fontFamily: MONO, fontSize: 9, color: "#cc2200", alignSelf: "center" }}>Failed to save — try again</span>}
             <button onClick={() => setShowShare(true)} disabled={sideA.length === 0 && sideB.length === 0} style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.1em", textTransform: "uppercase", padding: "10px 20px", background: ORANGE, color: "#fff", border: "none", borderRadius: 4, cursor: "pointer", opacity: sideA.length === 0 && sideB.length === 0 ? 0.4 : 1 }}>
               Share / Download
             </button>

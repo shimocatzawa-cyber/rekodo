@@ -32,7 +32,7 @@ export default function ListsHub({ profileId, username, displayLabel, avatarUrl,
     { key: "wantlist",  label: t("wantList") },
     { key: "selllist",  label: t("sellList") },
     { key: "playlist",  label: t("playlist") },
-    ...(isAdmin ? [{ key: "mixtape" as SubTab, label: "Mixtape ✦" }] : []),
+    { key: "mixtape" as SubTab, label: "Mixtape ✦" },
   ];
   const TABS = baseTabs;
   const [activeTab, setActiveTab] = useUrlTab<SubTab>("tab", TABS.map(t => t.key), "top5");
@@ -93,7 +93,7 @@ export default function ListsHub({ profileId, username, displayLabel, avatarUrl,
 
         {activeTab === "gigs" && <GigJournalTab />}
 
-        {activeTab === "mixtape" && isAdmin && <MixtapeTab username={username} />}
+        {activeTab === "mixtape" && <MixtapeTab username={username} />}
 
       </div>
     </div>
