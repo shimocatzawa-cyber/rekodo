@@ -28,16 +28,12 @@ export async function GET(request: NextRequest) {
       username: tokenUsername,
     } = await getAccessToken(key, secret, oauthToken, reqSecret, verifier);
 
-    console.log("Discogs OAuth: access token response username:", tokenUsername);
-
     let username = tokenUsername;
     if (!username) {
       console.log("Discogs OAuth: username absent from token response, calling /oauth/identity");
       const identity = await getIdentity(key, secret, accessToken, tokenSecret);
       username = identity.username;
     }
-
-    console.log("Discogs OAuth: resolved username:", username);
 
     // ── Persist tokens to discogs_tokens (service role — no user RLS) ─────────
     // Non-fatal: if this fails the sync still works via cookies for this session.

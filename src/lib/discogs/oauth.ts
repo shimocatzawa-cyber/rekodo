@@ -130,7 +130,6 @@ export async function getAccessToken(
     throw new Error(`Access token ${res.status}: ${text}`);
   }
   const body = await res.text();
-  console.log("Discogs access token raw response:", body);
   const p = new URLSearchParams(body);
   return {
     token: p.get("oauth_token") ?? "",
