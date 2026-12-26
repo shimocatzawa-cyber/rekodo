@@ -76,7 +76,8 @@ export default function ArtistPlayer({ artist }: Props) {
 
   if (tokenData === null || !tokenData.connected || !artist) return null;
 
-  const isPremium    = !!(tokenData.product === "premium");
+  // Spotify removed the product field from /v1/me for Dev Mode apps (Feb 2026).
+  const isPremium    = !!(tokenData.product === "premium" || !tokenData.product);
   // sdkWanted: the user/source WANTS SDK playback (premium + tracks known locally)
   const sdkWanted    = isPremium && tracks.length > 0;
   // sdkLive: provider has source set AND device is ready — use provider's useSDK

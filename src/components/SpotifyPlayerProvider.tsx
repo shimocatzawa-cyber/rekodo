@@ -221,7 +221,9 @@ export function SpotifyPlayerProvider({ children }: { children: React.ReactNode 
   // below restarting that source from position 0 every time.
   const lastPositionByKeyRef = useRef<Map<string, { uri: string; positionMs: number }>>(new Map());
 
-  const isPremium  = !!(tokenData?.connected && tokenData.product === "premium");
+  // Spotify removed the product field from /v1/me for Dev Mode apps (Feb 2026).
+  // Dev Mode requires Premium, so treat a missing product as premium when connected.
+  const isPremium  = !!(tokenData?.connected && (tokenData.product === "premium" || !tokenData.product));
   const useSDK     = isPremium && (source?.mode === "collection" ? !!source.spotifyUri : !!(source?.albumUri ?? source?.spotifyTrackUris?.length ?? source?.spotifyTrackUri));
   const usePreview = !useSDK && !!source?.previewUrl;
 

@@ -1998,7 +1998,9 @@ function TracklistPanel({ tracks, loading, bandcamp, record, username, collectio
     fetch("/api/spotify/token")
       .then(r => r.json() as Promise<{ connected: boolean; access_token?: string; product?: string }>)
       .then(data => {
-        if (data.connected && data.access_token && data.product === "premium") {
+        // Spotify removed the product field from /v1/me for Dev Mode apps (Feb 2026).
+        // Dev Mode requires Premium, so a missing product means the user is premium.
+        if (data.connected && data.access_token && (data.product === "premium" || !data.product)) {
           setSpotifyPremium(true);
         }
       })
