@@ -483,7 +483,11 @@ export default function CollectionClient({
 
   type EnrichStatus = { total: number; enriched: number; pending: number; failed: number; percentComplete: number };
   const [enrichStatus, setEnrichStatus] = useState<EnrichStatus | null>(null);
-  const enrichPollRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const enrichPollRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Shared across re-runs of the polling effect below, so a re-run can't fire
+  // a second request while one is still out, or sooner than the poll interval.
+  const enrichInFlightRef = useRef(false);
+  const enrichLastCheckRef = useRef(0);
 
   useEffect(() => {
     if (!startSync || syncTriggered.current) return;
@@ -501,29 +505,73 @@ export default function CollectionClient({
     return () => clearTimeout(t);
   }, [syncState]);
 
-  // Poll enrichment status when collection has records
+  // Poll enrichment status when collection has records.
+  // One request at a time, at most one per ENRICH_POLL_MS, paused while the
+  // tab is hidden, and backing off when the server says to slow down. Every
+  // poll goes through the auth middleware, so a burst of polls with an expired
+  // token used to become a burst of sign-in refreshes (Dec 30 2026 incident).
   useEffect(() => {
     if (collection.length === 0) return;
 
-    const checkEnrichStatus = async () => {
-      try {
-        const res = await fetch("/api/collection/enrich-status");
-        if (!res.ok) return;
-        const data: EnrichStatus = await res.json();
-        setEnrichStatus(data);
-        if (data.pending === 0 && enrichPollRef.current) {
-          clearInterval(enrichPollRef.current);
-          enrichPollRef.current = null;
-        }
-      } catch { /* ignore */ }
+    const ENRICH_POLL_MS = 8000;
+    const ENRICH_MAX_BACKOFF_MS = 120_000;
+    let delay = ENRICH_POLL_MS;
+    let stopped = false;   // effect cleaned up
+    let finished = false;  // nothing left pending, or signed out
+
+    const schedule = (ms: number) => {
+      if (stopped || finished) return;
+      if (enrichPollRef.current) clearTimeout(enrichPollRef.current);
+      enrichPollRef.current = setTimeout(checkEnrichStatus, ms);
     };
 
-    checkEnrichStatus();
-    enrichPollRef.current = setInterval(checkEnrichStatus, 8000);
+    const backOff = (retryAfterHeader: string | null) => {
+      const retryAfterMs = (Number(retryAfterHeader) || 0) * 1000;
+      delay = Math.min(Math.max(delay * 2, retryAfterMs), ENRICH_MAX_BACKOFF_MS);
+      schedule(delay);
+    };
+
+    async function checkEnrichStatus() {
+      enrichPollRef.current = null;
+      if (stopped || finished) return;
+      // Hidden tabs wait for the visibilitychange handler below.
+      if (document.visibilityState === "hidden") return;
+      if (enrichInFlightRef.current) { schedule(ENRICH_POLL_MS); return; }
+      const sinceLast = Date.now() - enrichLastCheckRef.current;
+      if (sinceLast < ENRICH_POLL_MS) { schedule(ENRICH_POLL_MS - sinceLast); return; }
+
+      enrichInFlightRef.current = true;
+      enrichLastCheckRef.current = Date.now();
+      try {
+        const res = await fetch("/api/collection/enrich-status");
+        if (res.status === 401) { finished = true; return; }
+        if (!res.ok) { backOff(res.headers.get("Retry-After")); return; }
+        const data: EnrichStatus = await res.json();
+        setEnrichStatus(data);
+        delay = ENRICH_POLL_MS;
+        if (data.pending === 0) { finished = true; return; }
+        schedule(delay);
+      } catch {
+        backOff(null);
+      } finally {
+        enrichInFlightRef.current = false;
+      }
+    }
+
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "visible" && !enrichPollRef.current) {
+        void checkEnrichStatus();
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
+
+    void checkEnrichStatus();
 
     return () => {
+      stopped = true;
+      document.removeEventListener("visibilitychange", onVisibilityChange);
       if (enrichPollRef.current) {
-        clearInterval(enrichPollRef.current);
+        clearTimeout(enrichPollRef.current);
         enrichPollRef.current = null;
       }
     };
